@@ -182,7 +182,8 @@ function gatekeeper_admin_page() {
         }
         .leftside h2 {
             margin: 0; 
-            padding: 10px; 
+            padding: 10px;
+            font-size: 14px;
             background: #009FE3;
             color: #fff;
         }
@@ -192,8 +193,8 @@ function gatekeeper_admin_page() {
         }
         .container h1 {
             display: block;
-            font-size: 18px;
-            padding: 14px 20px;
+            font-size: 14px;
+            padding: 10px 15px;
             margin: 0 0 20px 0;
             background: #555;
             color: #fff;
@@ -232,8 +233,8 @@ function gatekeeper_admin_page() {
     <div class="wrap" style="display: flex;">
         <div class="leftside no-print">
             <h2>Gate Keeper</h2>
-            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=traffic")?>">คำขอในระบบ (HTTP Traffic)</a>
-            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=block")?>">การปิดกั้นคำขอ (Requests Blacklist)</a>
+            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=traffic")?>">🚦 คำขอในระบบ (HTTP Traffic)</a>
+            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=block")?>">⛔ การปิดกั้นคำขอ (Requests Blacklist)</a>
             <a href="<?=admin_url("admin.php?page=gatekeeper-firewall")?>">📖 คู่มือการใช้งานระบบ</a>
             <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=settings")?>">🛠️ ตั้งค่าระบบ</a>
         </div>
@@ -273,29 +274,60 @@ function gatekeeper_admin_page() {
             <?php
             } elseif(isset($_GET['option']) && $_GET['option'] == "traffic") {
             ?>
+            <h1>คำขอล่าสุด (Recent Traffic Requests)</h1>
             <div style="padding: 0 25px 25px 25px;">
-                <h2>คำขอล่าสุด (Recent Traffic Requests)</h2>
                 <table class="wp-list-table widefat fixed striped">
                     <thead>
-                        <tr><th>Time</th><th>IP Address</th><th>Method</th><th>Requested URL</th><th>Action</th></tr>
+                        <tr>
+                            <th>Time</th>
+                            <th>IP Address</th>
+                            <th>Method</th>
+                            <th style="width: 700px;">Requested URL</th>
+                            <th>Action</th>
+                        </tr>
                     </thead>
                     <tbody>
                         <?php
-                        $logs = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}gatekeeper_logs ORDER BY id DESC LIMIT 50" );
+                        $item_per_page = 50 ;
+                        $current_page  = max(1, isset($_GET['paged']) ? intval($_GET['paged']) : 1);
+                        $offset        = ($current_page - 1) * $item_per_page;
+
+                        // ดึงข้อมูล
+                        $logs = $wpdb->get_results($wpdb->prepare(
+                            "SELECT * FROM {$wpdb->prefix}gatekeeper_logs ORDER BY id DESC LIMIT %d OFFSET %d", 
+                            $item_per_page, 
+                            $offset
+                        ));
+
+                        // สร้าง URL สำหรับปุ่ม
+                        $base_url = admin_url('admin.php?page=gatekeeper-firewall&option=traffic');
                         if ( empty( $logs ) ) { echo '<tr><td colspan="5">No requests captured yet.</td></tr>'; }
                         foreach ( $logs as $log ) {
                             $quick_block_url = wp_nonce_url( admin_url( 'admin.php?page=gatekeeper-firewall&action=block_ip&ip=' . $log->ip ), 'gatekeeper_quick_block_' . $log->ip );
-                            echo "<tr>
-                                <td>{$log->time}</td>
-                                <td>{$log->ip}</td>
-                                <td><strong>{$log->method}</strong></td>
-                                <td><code>{$log->url}</code></td>
-                                <td><a href='{$quick_block_url}' class='button button-link-delete'>Block IP</a></td>
-                            </tr>";
+                        ?>
+                        <tr>
+                            <td><?=$log->time;?></td>
+                            <td><?=$log->ip;?></td>
+                            <td><strong><?=$log->method;?></strong></td>
+                            <td><code><?=$log->url;?></code></td>
+                            <td><a href="<?=$quick_block_url;?>" class="button button-link-delete">Block IP</a></td>
+                        </tr>
+                        <?php
                         }
                         ?>
                     </tbody>
                 </table>
+                <div class="pagination" style="display: flex; gap: 10px; margin: 10px 0;">
+                    <?php if ($current_page > 1) : ?>
+                        <a href="<?= esc_url($base_url . '&paged=' . ($current_page - 1)); ?>" class="button">ก่อนหน้า</a>
+                    <?php endif; ?>
+
+                    <span class="button" disabled>หน้า <?= $current_page; ?></span>
+
+                    <?php if (count($logs) === $item_per_page) : ?>
+                        <a href="<?= esc_url($base_url . '&paged=' . ($current_page + 1)); ?>" class="button">ถัดไป</a>
+                    <?php endif; ?>
+                </div>
             </div>
             <?php
             } else {
