@@ -1,8 +1,10 @@
 <?php
 /**
  * Plugin Name: WordPress Gatekeeper
- * Description: ตรวจสอบและวิเคราะห์คำขอ | Analyze HTTP Requests
+ * Description: ตรวจสอบ วิเคราะห์คำขอ ปิดกั้นคำขอ | Analyze and Block HTTP Requests
  * Author: Jirakit Pawnsakunrungrot
+ * Author URI: https://www.linkedin.com/in/sunny-jirakit
+ * Plugin URI: https://github.com/sunny420x/wordpress-gatekepper
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -130,7 +132,7 @@ function gatekeeper_handle_admin_actions() {
         check_admin_referer( 'gatekeeper_quick_block_' . $_GET['ip'] );
         $ip = sanitize_text_field( $_GET['ip'] );
         $wpdb->replace( $table_blocks, array( 'ip_or_range' => $ip, 'type' => 'single' ) );
-        wp_redirect( admin_url( 'admin_page=gatekeeper-firewall' ) );
+        wp_redirect( admin_url( 'admin.php?page=gatekeeper-firewall' ) );
         exit;
     }
 
@@ -138,7 +140,7 @@ function gatekeeper_handle_admin_actions() {
     if ( isset( $_GET['action'] ) && $_GET['action'] === 'unblock' && isset( $_GET['id'] ) ) {
         check_admin_referer( 'gatekeeper_unblock_' . $_GET['id'] );
         $wpdb->delete( $table_blocks, array( 'id' => intval( $_GET['id'] ) ) );
-        wp_redirect( admin_url( 'admin_page=gatekeeper-firewall' ) );
+        wp_redirect( admin_url( 'admin.php?page=gatekeeper-firewall' ) );
         exit;
     }
 }
@@ -221,7 +223,7 @@ function gatekeeper_admin_page() {
         }
     </style>
     <div class="white-label-zone no-print">
-        <span style="padding: 60px 10px 60px 40px;float: left;font-size: 60px;">🚫</span>
+        <span style="padding: 40px 10px 40px 40px;float: left;font-size: 60px;">🚫</span>
         <div style="padding: 20px 0;">
             <h1>WordPress Gate Keeper</h1>
             <p>ตรวจสอบและวิเคราะห์คำขอ HTTP Requests บล็อก IP, Subnet และประเทศง่าย ๆ เพิ่มความปลอดภัยและลดการประมวลผลจากคำขอที่ไม่มีประโยชน์
@@ -233,10 +235,10 @@ function gatekeeper_admin_page() {
     <div class="wrap" style="display: flex;">
         <div class="leftside no-print">
             <h2>Gate Keeper</h2>
-            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=traffic")?>">🚦 คำขอในระบบ (HTTP Traffic)</a>
-            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=block")?>">⛔ การปิดกั้นคำขอ (Requests Blacklist)</a>
-            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall")?>">📖 คู่มือการใช้งานระบบ</a>
-            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=settings")?>">🛠️ ตั้งค่าระบบ</a>
+            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=traffic")?>" <?php if(isset($_GET['option']) && $_GET['option'] == "traffic") { echo "class='active'"; } ?>>🚦 คำขอในระบบ (HTTP Traffic)</a>
+            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=block")?>" <?php if(isset($_GET['option']) && $_GET['option'] == "block") { echo "class='active'"; } ?>>⛔ การปิดกั้นคำขอ (Requests Blacklist)</a>
+            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall&option=settings")?>" <?php if(isset($_GET['option']) && $_GET['option'] == "settings") { echo "class='active'"; } ?>>🛠️ ตั้งค่าระบบ</a>
+            <a href="<?=admin_url("admin.php?page=gatekeeper-firewall")?>" <?php if(!isset($_GET['option'])) { echo "class='active'"; } ?>>📖 คู่มือการใช้งานระบบ</a>
         </div>
         <div class="container">
             <?php
@@ -309,7 +311,7 @@ function gatekeeper_admin_page() {
                             <td><?=$log->time;?></td>
                             <td><?=$log->ip;?></td>
                             <td><strong><?=$log->method;?></strong></td>
-                            <td><code><?=$log->url;?></code></td>
+                            <td><code><?=urldecode($log->url);?></code></td>
                             <td><a href="<?=$quick_block_url;?>" class="button button-link-delete">Block IP</a></td>
                         </tr>
                         <?php
