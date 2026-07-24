@@ -281,11 +281,11 @@ function gatekeeper_admin_page() {
                 <table class="wp-list-table widefat fixed striped">
                     <thead>
                         <tr>
-                            <th>Time</th>
+                            <th>เมื่อเวลา</th>
                             <th>IP Address</th>
                             <th>Method</th>
                             <th style="width: 700px;">Requested URL</th>
-                            <th>Action</th>
+                            <th>จัดการ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -332,11 +332,51 @@ function gatekeeper_admin_page() {
                 </div>
             </div>
             <?php
+            } elseif(isset($_GET['option']) && $_GET['option'] == "settings") {
+                global $wpdb;
+                $table_logs = $wpdb->prefix . 'gatekeeper_logs';
+
+                if(isset($_GET['action'])) {
+                    if($_GET['action'] == "purge_logs") {
+                        $wpdb->query("DELETE FROM $table_logs");
+                        wp_redirect( admin_url( "admin.php?page=gatekeeper-firewall&option=settings" ) );
+                        exit();
+                    }
+                }
+
+                $logs = $wpdb->get_row("SELECT COUNT(*) as count FROM $table_logs");
+            ?>
+            <h1>ตั้งค่า WordPress Gate Keeper</h1>
+            <div style="padding: 25px 25px 25px 25px;">
+                <table class="wp-list-table widefat fixed striped">
+                    <thead>
+                        <tr>
+                            <th>รายการตั้งค่า</th>
+                            <th>จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ลบ Logs ทั้งหมดในระบบจำนวน <pre><?=$logs->count;?> Records</pre></td>
+                            <td>
+                                <button class="button button-outline-primary" onclick="if(confirm('คุณต้องการลบ Logs ทั้งหมดหรือไม่ ?')) { window.location.href='admin.php?page=gatekeeper-firewall&option=settings&action=purge_logs'; }">ลบ</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <?php
             } else {
             ?>
             <h1>WordPress Gate Keeper</h1>
             <div style="padding: 0 25px 25px 25px;">
-
+                <h2>ปลั้กอินนี้คืออะไร ?</h2>
+                <p>ปลั้กอิน WordPress Gatekeeper คือ ปลั้กอิน Application Firewall ขนาดเล็กที่สามารถแสดงรายการคำขอทั้งหมดในระบบ จัดการปิดกั้นคำขอจากเลข IP Address รวมถึงทั้ง Subnet Range ได้</p>
+                <h2>วิธีการติดตั้ง</h2>
+                <p>
+                    สามารถติดตั้งปลั้กอินนี้ได้โดยการดาวน์โหลดไฟล์นี้จาก Github หน้านี้ และอัพโหลดลงในหน้า /wp-admin/plugin-install.php หลังจากอัพโหลด 
+                    และเปิดใช้งาน (Activate) ระบบจะทำการสร้างตารางและคอลัมน์ใหม่จากตารางเดิมโดยอัตโนมัติ
+                </p>
             </div>
             <?php
             }
