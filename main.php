@@ -4,7 +4,9 @@
  * Description: ตรวจสอบ วิเคราะห์คำขอ ปิดกั้นคำขอ | Analyze and Block HTTP Requests
  * Author: Jirakit Pawnsakunrungrot
  * Author URI: https://www.linkedin.com/in/sunny-jirakit
- * Plugin URI: https://github.com/sunny420x/wordpress-gatekepper
+ * Plugin URI: https://github.com/sunny420x/wordpress-gatekeeper
+ * GitHub Plugin URI: https://github.com/sunny420x/wordpress-gatekeeper
+ * Primary Branch: master
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
